@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PG사별 수수료 계산기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@3.0.0/tabler-icons.min.css">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #ffffff;
+    --bg2: #f5f5f3;
+    --bg3: #eeecea;
+    --text: #1a1a18;
+    --text2: #5f5e5a;
+    --text3: #888780;
+    --border: rgba(0,0,0,0.12);
+    --border2: rgba(0,0,0,0.2);
+    --info-bg: #e6f1fb;
+    --info-text: #185fa5;
+    --radius: 10px;
+    --radius-lg: 14px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #1e1e1c;
+      --bg2: #2a2a28;
+      --bg3: #343432;
+      --text: #f0ede8;
+      --text2: #b4b2a9;
+      --text3: #888780;
+      --border: rgba(255,255,255,0.12);
+      --border2: rgba(255,255,255,0.22);
+      --info-bg: #0c2d4a;
+      --info-text: #85b7eb;
+    }
+  }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Pretendard", "Apple SD Gothic Neo", sans-serif;
+    background: var(--bg3);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 2rem 1rem;
+  }
+  .container {
+    max-width: 760px;
+    margin: 0 auto;
+    background: var(--bg);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid var(--border);
+    padding: 2rem;
+  }
+  .header { margin-bottom: 1.75rem; }
+  .header h1 {
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 4px;
+  }
+  .header p { font-size: 13px; color: var(--text2); }
+
+  .section-label { font-size: 13px; color: var(--text2); margin-bottom: 8px; }
+
+  .amount-row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-bottom: 1.5rem; }
+  .amount-wrap {
+    display: flex;
+    align-items: center;
+    border: 0.5px solid var(--border2);
+    border-radius: var(--radius);
+    overflow: hidden;
+    flex: 1;
+    min-width: 180px;
+    max-width: 280px;
+    background: var(--bg);
+  }
+  .amount-wrap span {
+    padding: 0 12px;
+    font-size: 14px;
+    color: var(--text2);
+    background: var(--bg2);
+    border-right: 0.5px solid var(--border);
+    line-height: 40px;
+    white-space: nowrap;
+  }
+  .amount-wrap input {
+    border: none;
+    outline: none;
+    background: transparent;
+    font-size: 15px;
+    color: var(--text);
+    padding: 0 12px;
+    height: 40px;
+    width: 100%;
+    font-family: inherit;
+  }
+  .quick-btns { display: flex; gap: 6px; flex-wrap: wrap; }
+  .quick-btn {
+    padding: 6px 13px;
+    font-size: 12px;
+    border: 0.5px solid var(--border2);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .quick-btn:hover { background: var(--bg2); color: var(--text); }
+
+  .method-row { margin-bottom: 1.5rem; }
+  .method-tabs { display: flex; gap: 8px; flex-wrap: wrap; }
+  .tab {
+    padding: 7px 18px;
+    font-size: 13px;
+    border: 0.5px solid var(--border2);
+    border-radius: 20px;
+    background: transparent;
+    color: var(--text2);
+    cursor: pointer;
+    transition: all 0.15s;
+    font-family: inherit;
+  }
+  .tab.active {
+    background: var(--text);
+    color: var(--bg);
+    border-color: var(--text);
+  }
+  .tab:hover:not(.active) { background: var(--bg2); }
+
+  .results { display: grid; grid-template-columns: repeat(auto-fit, minmax(155px, 1fr)); gap: 10px; margin-bottom: 1.5rem; }
+  .card {
+    background: var(--bg2);
+    border-radius: var(--radius-lg);
+    border: 0.5px solid transparent;
+    padding: 14px 15px;
+    position: relative;
+    transition: border-color 0.2s;
+  }
+  .card.best {
+    background: var(--bg);
+    border: 1.5px solid var(--info-text);
+  }
+  .badge {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    font-size: 10px;
+    background: var(--info-bg);
+    color: var(--info-text);
+    padding: 2px 8px;
+    border-radius: 20px;
+    font-weight: 500;
+  }
+  .pg-name {
+    font-size: 12px;
+    color: var(--text2);
+    margin-bottom: 7px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+  }
+  .logo {
+    width: 20px;
+    height: 20px;
+    border-radius: 5px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 9px;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+  .fee-amount { font-size: 21px; font-weight: 600; color: var(--text); margin-bottom: 2px; }
+  .fee-rate { font-size: 11px; color: var(--text3); }
+  .net-label { font-size: 11px; color: var(--text3); margin-top: 9px; }
+  .net-amount { font-size: 13px; font-weight: 500; color: var(--text); }
+
+  .detail-wrap { border: 0.5px solid var(--border); border-radius: var(--radius-lg); overflow: hidden; overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; min-width: 520px; }
+  thead tr { background: var(--bg2); }
+  th { color: var(--text2); font-weight: 500; padding: 10px 14px; text-align: left; border-bottom: 0.5px solid var(--border); }
+  td { padding: 10px 14px; border-bottom: 0.5px solid var(--border); color: var(--text); }
+  tr:last-child td { border-bottom: none; }
+  tr.highlight td { background: var(--info-bg); }
+  .td-net { color: var(--info-text); font-weight: 500; }
+
+  .tag {
+    display: inline-block;
+    font-size: 10px;
+    padding: 2px 7px;
+    border-radius: 10px;
+    margin-left: 4px;
+    vertical-align: middle;
+  }
+  .tag-card { background: #e6f1fb; color: #185fa5; }
+  .tag-trans { background: #eaf3de; color: #3b6d11; }
+  .tag-simple { background: #faeeda; color: #854f0b; }
+
+  footer {
+    text-align: center;
+    font-size: 12px;
+    color: var(--text3);
+    margin-top: 1.5rem;
+    line-height: 1.6;
+  }
+</style>
+</head>
+<body>
+<div class="container">
+  <div class="header">
+    <h1><i class="ti ti-credit-card" aria-hidden="true"></i> PG사별 수수료 계산기</h1>
+    <p>결제 금액과 결제 수단을 선택하면 PG사별 수수료를 비교합니다</p>
+  </div>
+
+  <div class="section-label">결제 금액</div>
+  <div class="amount-row">
+    <div class="amount-wrap">
+      <span>₩</span>
+      <input type="number" id="amt" value="100000" min="0" step="1000" placeholder="금액 입력">
+    </div>
+    <div class="quick-btns">
+      <button class="quick-btn" onclick="setAmt(10000)">1만</button>
+      <button class="quick-btn" onclick="setAmt(50000)">5만</button>
+      <button class="quick-btn" onclick="setAmt(100000)">10만</button>
+      <button class="quick-btn" onclick="setAmt(500000)">50만</button>
+      <button class="quick-btn" onclick="setAmt(1000000)">100만</button>
+    </div>
+  </div>
+
+  <div class="method-row">
+    <div class="section-label">결제 수단</div>
+    <div class="method-tabs">
+      <button class="tab active" data-m="card" onclick="setMethod('card')">신용카드</button>
+      <button class="tab" data-m="trans" onclick="setMethod('trans')">계좌이체</button>
+      <button class="tab" data-m="simple" onclick="setMethod('simple')">간편결제</button>
+    </div>
+  </div>
+
+  <div class="results" id="results"></div>
+  <div class="detail-wrap"><div id="detail"></div></div>
+
+  <footer>
+    ※ 실제 수수료율은 사업자 규모·업종·계약 조건에 따라 다를 수 있습니다.<br>
+    정확한 요율은 각 PG사에 직접 문의하세요.
+  </footer>
+</div>
+
+<script>
+const PGS = [
+  { name: "토스페이먼츠", short: "토스", color: "#0064FF", textColor: "#fff", rates: { card: 2.8, trans: 1.3, simple: 2.8 }, vatIncl: { card: false, trans: false, simple: false }, plus: { card: 0, trans: 0, simple: 0 }, note: "VAT 별도" },
+  { name: "KG이니시스",   short: "이니시스", color: "#E8281E", textColor: "#fff", rates: { card: 2.8, trans: 1.2, simple: 3.0 }, vatIncl: { card: false, trans: false, simple: false }, plus: { card: 0, trans: 0, simple: 0 }, note: "VAT 별도" },
+  { name: "NHN KCP",     short: "KCP",  color: "#003D7C", textColor: "#fff", rates: { card: 2.8, trans: 1.2, simple: 3.0 }, vatIncl: { card: false, trans: false, simple: false }, plus: { card: 0, trans: 0, simple: 0 }, note: "VAT 별도" },
+  { name: "나이스페이",   short: "나이스", color: "#FF6600", textColor: "#fff", rates: { card: 2.9, trans: 1.3, simple: 3.0 }, vatIncl: { card: false, trans: false, simple: false }, plus: { card: 0, trans: 0, simple: 0 }, note: "VAT 별도" },
+  { name: "카카오페이",   short: "카카오", color: "#FAE100", textColor: "#000", rates: { card: 3.0, trans: 2.5, simple: 3.0 }, vatIncl: { card: true,  trans: true,  simple: true  }, plus: { card: 0, trans: 0, simple: 0 }, note: "VAT 포함" },
+  { name: "네이버페이",   short: "네이버", color: "#03C75A", textColor: "#fff", rates: { card: 2.0, trans: 2.0, simple: 2.0 }, vatIncl: { card: false, trans: false, simple: false }, plus: { card: 300, trans: 300, simple: 300 }, note: "건당 +300원" },
+  { name: "페이코",       short: "페이코", color: "#FF5050", textColor: "#fff", rates: { card: 2.7, trans: 1.5, simple: 2.7 }, vatIncl: { card: false, trans: false, simple: false }, plus: { card: 0, trans: 0, simple: 0 }, note: "VAT 별도" },
+];
+
+let method = "card";
+let amount = 100000;
+
+function fmt(n) { return Math.round(n).toLocaleString("ko-KR"); }
+
+function calcFee(pg) {
+  const base = amount * (pg.rates[method] / 100);
+  const fee = pg.vatIncl[method] ? base : base * 1.1;
+  return Math.round(fee + pg.plus[method]);
+}
+
+function setMethod(m) {
+  method = m;
+  document.querySelectorAll(".method-tabs .tab").forEach(t => t.classList.toggle("active", t.dataset.m === m));
+  render();
+}
+
+function setAmt(v) {
+  document.getElementById("amt").value = v;
+  amount = v;
+  render();
+}
+
+function methodLabel() {
+  return method === "card" ? "신용카드" : method === "trans" ? "계좌이체" : "간편결제";
+}
+function methodTag() {
+  if (method === "card") return '<span class="tag tag-card">카드</span>';
+  if (method === "trans") return '<span class="tag tag-trans">이체</span>';
+  return '<span class="tag tag-simple">간편</span>';
+}
+
+function render() {
+  amount = parseInt(document.getElementById("amt").value) || 0;
+  const data = PGS.map(pg => ({ pg, fee: calcFee(pg) })).sort((a, b) => a.fee - b.fee);
+  const minFee = data[0].fee;
+
+  document.getElementById("results").innerHTML = data.map(({ pg, fee }) => {
+    const best = fee === minFee;
+    return `<div class="card${best ? " best" : ""}">
+      ${best ? '<span class="badge">최저 수수료</span>' : ""}
+      <div class="pg-name">
+        <span class="logo" style="background:${pg.color};color:${pg.textColor}">${pg.short[0]}</span>
+        ${pg.short}
+      </div>
+      <div class="fee-amount">₩${fmt(fee)}</div>
+      <div class="fee-rate">${pg.rates[method]}% · ${pg.note}${pg.plus[method] ? " · 건당 +₩" + fmt(pg.plus[method]) : ""}</div>
+      <div class="net-label">실수령액</div>
+      <div class="net-amount">₩${fmt(amount - fee)}</div>
+    </div>`;
+  }).join("");
+
+  document.getElementById("detail").innerHTML = `<table>
+    <thead><tr>
+      <th>PG사</th>
+      <th>결제 수단${methodTag()}</th>
+      <th>수수료율</th>
+      <th>수수료 합계</th>
+      <th>실수령액</th>
+    </tr></thead>
+    <tbody>
+      ${data.map(({ pg, fee }, i) => `<tr${i === 0 ? ' class="highlight"' : ''}>
+        <td><span class="logo" style="background:${pg.color};color:${pg.textColor};vertical-align:middle;margin-right:6px">${pg.short[0]}</span>${pg.name}</td>
+        <td>${methodLabel()}</td>
+        <td>${pg.rates[method]}%${pg.plus[method] ? " + ₩" + fmt(pg.plus[method]) : ""}</td>
+        <td style="font-weight:600">₩${fmt(fee)}</td>
+        <td class="td-net">₩${fmt(amount - fee)}</td>
+      </tr>`).join("")}
+    </tbody>
+  </table>`;
+}
+
+document.getElementById("amt").addEventListener("input", render);
+render();
+</script>
+</body>
+</html>
